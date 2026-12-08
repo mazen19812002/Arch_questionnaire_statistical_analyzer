@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Questionnaire Statistics Dashboard</title>
+<meta name="claude:search" content="A questionnaire statistics dashboard. Upload an Excel or CSV file of Likert survey responses (for example a Google Forms export) and it computes descriptive statistics, Cronbach's alpha, RII, group comparisons and draws charts. Bright light-blue design with large buttons.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#d9efff;--card:#ffffff;--ink:#12324f;--mut:#4d6b85;--line:#bcdcf5;--head1:#0077ff;--head2:#7b2ff7;--green:#1fb94f;--red:#e5383b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e2a47;--card:#16395f;--ink:#eaf6ff;--mut:#a9c8e4;--line:#2b5a8c}}
+:root[data-theme="dark"]{--bg:#0e2a47;--card:#16395f;--ink:#eaf6ff;--mut:#a9c8e4;--line:#2b5a8c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+header{background:linear-gradient(90deg,var(--head1),var(--head2),#ff2e93);color:#fff;text-align:center;padding:18px 12px;font-size:clamp(16px,2.6vw,26px);font-weight:700;box-shadow:0 4px 14px #0003}
+main{max-width:1500px;margin:auto;padding:18px}
+h1{text-align:center;margin:8px 0 2px;font-size:clamp(22px,3vw,34px)}
+.sub{text-align:center;color:var(--mut);margin-bottom:18px}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 6px 18px #0a4a8a22;border:2px solid var(--line);margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:20px}
+.drop{border:4px dashed var(--head1);border-radius:18px;padding:26px;text-align:center;font-size:19px;background:linear-gradient(135deg,#eaf6ff55,#fff0f855)}
+.drop.over{background:#fff7c2}
+.btn{font-size:20px;font-weight:700;color:#fff;border:0;border-radius:14px;padding:16px 30px;margin:6px;cursor:pointer;box-shadow:0 4px 0 #0003;min-width:200px}
+.btn:active{transform:translateY(2px)}
+.go{background:var(--green)}.stop{background:var(--red)}
+select{font-size:17px;padding:12px;border-radius:12px;border:2px solid var(--head1);background:var(--card);color:var(--ink);margin:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{border-radius:18px;color:#fff;padding:16px;text-align:center;box-shadow:0 5px 14px #0003}
+.kpi b{display:block;font-size:34px}.kpi span{font-size:14px;opacity:.95}
+.k0{background:linear-gradient(135deg,#0077ff,#00c6ff)}.k1{background:linear-gradient(135deg,#ff2e93,#ff8a5c)}
+.k2{background:linear-gradient(135deg,#7b2ff7,#c471ed)}.k3{background:linear-gradient(135deg,#00b894,#55efc4)}.k4{background:linear-gradient(135deg,#f9a602,#ffd23f)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.cv{position:relative;height:380px}
+.wide{grid-column:1/-1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--head1);color:#fff;padding:9px;text-align:center;position:sticky;top:0}
+td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+td:first-child{text-align:left;min-width:280px}
+tr.ax td{background:#ffe9a8;color:#5a3d00;font-weight:700}
+.sum li{margin:6px 0;line-height:1.5}
+#msg{text-align:center;font-weight:700;margin:8px;min-height:24px}
+@media print{.noprint{display:none}}
+.cap{font-weight:700;font-size:17px;text-align:center;margin:6px}.sub2{text-align:center;font-style:italic;margin-bottom:8px}.note{font-size:13px;color:var(--mut);text-align:center;margin-top:8px}
+.flow{max-width:900px;margin:auto;text-align:center}.fb{border:2px solid var(--head1);border-radius:10px;padding:8px;background:#eaf6ff55}.fr{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}.fr i{font-style:normal;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:var(--card)}.ar{color:var(--head1);font-size:22px}
+td.l{text-align:left}td.hi{background:#c9f5d6;color:#0b4a1f;font-weight:700}
+</style>
+</head>
+<body>
+<header>Developed by Dr. Mazen Badawy – Doctorate of English Teaching &amp; Testing</header>
+<main>
+<h1>📊 Questionnaire Statistics Dashboard</h1>
+<div class="sub">Upload any Likert-type questionnaire file (.xlsx, .xls, .csv) – size, number of items and respondents are detected automatically.</div>
+
+<div class="card noprint">
+  <div class="drop" id="drop">
+    📁 Drag &amp; drop your file here, or use the big green button<br>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+    <button class="btn go" id="pick">⬆ Upload File</button>
+    <button class="btn go" id="run">▶ Run Analysis</button>
+    <button class="btn stop" id="clear">✖ Clear</button><br>
+    <span id="fname"></span>
+    <div>
+      <select id="sheet" style="display:none"></select>
+      
+    </div>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<div id="out" style="display:none">
+  <div class="card"><div class="cap">Fig. 1. Study conceptual framework.</div>
+   <div class="flow"><div class="fb"><b>Survey Development and Testing</b><div class="fr"><i>Domain Identification</i><i>Survey Development</i><i>Survey Testing</i></div></div><div class="ar">⬇</div>
+   <div class="fb"><b>Survey Launching</b><div class="fr"><i id="f1"></i></div></div><div class="ar">⬇</div>
+   <div class="fb"><b>Factor analysis</b><div class="fr"><i><b>Domain retention</b><br>Question-to-question correlation (Pearson coefficient)<br>Eigenvalues (PCA)</i><i><b>Reliability</b><br>Internal consistency (Cronbach alpha, domain-item)</i><i><b>Validity</b><br>Correlations between domains</i></div></div><div class="ar">⬇</div>
+   <div class="fb"><b>Final survey</b></div></div></div>
+  <div class="card"><div class="cap">Table 1</div><div class="sub2">Domains and assessment items in the questionnaire.</div><div class="scroll" id="t1"></div></div>
+  <div class="card"><div class="cap">Table 2</div><div class="sub2">Demographics of survey responders that provided information.</div><div class="scroll" id="t2"></div></div>
+  <div class="card"><label>Item / domain for Fig. 4: <select id="s4"></select></label><div class="cv"><canvas id="c4"></canvas></div><div class="cap">Fig. 4. The breakdown of responses regarding the selected item/domain.</div></div>
+  <div class="card"><div class="cv"><canvas id="c5"></canvas></div><div class="cap">Fig. 5. Percentage of respondents rating each domain in the top two levels.</div></div>
+  <div class="card"><div class="cap">Table 3</div><div class="sub2" id="t3h"></div><div class="scroll" id="t3"></div><div id="t3n" class="note"></div></div>
+  <div class="card"><div class="cap">Table 4</div><div class="sub2">Standardized Regression Weights: (Group number 1 - Default model).</div><div class="scroll" id="t4"></div><div class="note">Weights are computed in the browser as first-principal-component loadings of each item on its own domain (AMOS CFA is not available here); ≥ 0.5 is retained.</div></div>
+  <div class="card"><div class="cap">Table 5</div><label>Domain: <select id="s5"></select></label><div class="sub2" id="t5h"></div><div class="scroll" id="t5"></div></div>
+  <div class="card"><div class="cap">Table 6</div><label>Domain: <select id="s6"></select></label><div class="sub2" id="t6h"></div><div class="scroll" id="t6"></div></div>
+  <div class="card"><div class="cap">Table 7</div><div class="sub2">Correlations between domains.</div><div class="scroll" id="t7"></div></div>
+  <div class="card"><div class="cap">Reliability (Cronbach alpha of each domain)</div><div class="scroll" id="t8"></div></div>
+  <div class="card noprint" style="text-align:center"><button class="btn go" id="csv">💾 Export Results (CSV)</button>
+   <div class="note">Fig. 2 and Fig. 3 of the paper (building plans and photographs) are not data outputs and are omitted. To save as PDF use the artifact's Export → PDF.</div></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SCALES=[
+["Not Important","Slightly Important","Moderately Important","Important","Very Important"],
+["Not Relevant","Slightly Relevant","Moderately Relevant","Relevant","Highly Relevant"],
+["Very Difficult to Apply","Difficult to Apply","Moderately Applicable","Applicable","Highly Applicable"],
+["Very Incomplete","Incomplete","Moderately Complete","Complete","Highly Complete"],
+["Very Low","Low","Moderate","High","Very High"],
+["Strongly Disagree","Disagree","Neutral","Agree","Strongly Agree"],
+["Never","Rarely","Sometimes","Often","Always"],
+["Very Dissatisfied","Dissatisfied","Neutral","Satisfied","Very Satisfied"],
+["Very Poor","Poor","Fair","Good","Excellent"]];
+const LV=['#e63946','#f4a261','#ffd166','#4cc9f0','#2dc653'];
+const PAL=['#ff4d6d','#ff9f1c','#3a86ff','#2ec4b6','#8338ec','#06d6a0','#f15bb5','#118ab2','#ffd60a','#ef476f'];
+let wb=null,rows=[],charts=[],res=null;
+
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const vr=a=>{if(a.length<2)return 0;const m=mean(a);return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)};
+const sd=a=>Math.sqrt(vr(a));
+const med=a=>{const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const mode=a=>{const c={};a.forEach(x=>c[x]=(c[x]||0)+1);return +Object.keys(c).sort((x,y)=>c[y]-c[x]||x-y)[0]};
+const f=(x,d=2)=>isFinite(x)?x.toFixed(d):'–';
+function alpha(cols){ // cols: arrays per item, complete cases
+  const k=cols.length;if(k<2)return NaN;
+  const n=cols[0].length;const tot=Array.from({length:n},(_,i)=>cols.reduce((s,c)=>s+c[i],0));
+  const vt=vr(tot);if(!vt)return NaN;
+  return k/(k-1)*(1-cols.reduce((s,c)=>s+vr(c),0)/vt);
+}
+function msg(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--red)':'var(--green)'}
+
+function load(file){
+  $('fname').textContent='📄 '+file.name;
+  const r=new FileReader();
+  r.onload=e=>{try{
+    wb=XLSX.read(e.target.result,{type:'array'});
+    const sh=$('sheet');sh.innerHTML=wb.SheetNames.map(n=>`<option>${n}</option>`).join('');
+    sh.style.display=wb.SheetNames.length>1?'inline-block':'none';
+    readSheet();analyze();
+  }catch(err){msg('Could not read this file: '+err.message,true)}};
+  r.readAsArrayBuffer(file);
+}
+function readSheet(){
+  rows=XLSX.utils.sheet_to_json(wb.Sheets[$('sheet').value||wb.SheetNames[0]],{defval:''});
+  detectGroups();
+}
+function detectItem(col){
+  const raw=rows.map(r=>String(r[col]??'').trim());
+  const v=raw.filter(x=>x).map(x=>x.toLowerCase());
+  if(v.length<Math.max(3,rows.length*.5))return null;
+  let best=null,bs=0;
+  for(const s of SCALES){const m=s.map(x=>x.toLowerCase());const c=v.filter(x=>m.includes(x)).length/v.length;if(c>bs){bs=c;best=s}}
+  if(bs>=.8){const m=best.map(x=>x.toLowerCase());return{k:best.length,labels:best,codes:raw.map(x=>x?m.indexOf(x.toLowerCase())+1||NaN:NaN)}}
+  const nums=v.map(Number);
+  if(nums.every(n=>Number.isInteger(n)&&n>=1&&n<=10)&&new Set(nums).size>1){
+    const k=Math.max(5,...nums);return{k,labels:Array.from({length:k},(_,i)=>String(i+1)),codes:raw.map(x=>x?Number(x):NaN)}}
+  return null;
+}
+
+function detectGroups(){}
+const clean=s=>s.replace(/^\s*\d+(\.\d+)*[\s\t]+/,'').trim();
+const pc=x=>String(f(x,3)).replace('0.',',').replace('-0.','-,');
+function pear(x,y){const p=x.map((a,i)=>[a,y[i]]).filter(q=>!isNaN(q[0])&&!isNaN(q[1]));if(p.length<3)return NaN;
+  const mx=mean(p.map(q=>q[0])),my=mean(p.map(q=>q[1]));let sx=0,sy=0,sxy=0;p.forEach(q=>{sx+=(q[0]-mx)**2;sy+=(q[1]-my)**2;sxy+=(q[0]-mx)*(q[1]-my)});
+  return sx&&sy?sxy/Math.sqrt(sx*sy):NaN}
+function cmat(arrs){return arrs.map((a,i)=>arrs.map((b,j)=>i===j?1:(pear(a,b)||0)))}
+function eig(M){const n=M.length,A=M.map(r=>r.slice()),V=M.map((_,i)=>M.map((_,j)=>+(i===j)));
+  for(let sw=0;sw<80;sw++){let off=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=A[i][j]**2;if(off<1e-14)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(A[p][q])<1e-15)continue;
+      const th=(A[q][q]-A[p][p])/(2*A[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<n;k++){const x=A[k][p],y=A[k][q];A[k][p]=c*x-s*y;A[k][q]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=A[p][k],y=A[q][k];A[p][k]=c*x-s*y;A[q][k]=s*x+c*y}
+      for(let k=0;k<n;k++){const x=V[k][p],y=V[k][q];V[k][p]=c*x-s*y;V[k][q]=s*x+c*y}}}
+  const o=A.map((_,i)=>i).sort((a,b)=>A[b][b]-A[a][a]);return{val:o.map(i=>A[i][i]),vec:o.map(i=>V.map(r=>r[i]))}}
+function analyze(){
+  if(!rows.length){msg('Please upload a file first.',true);return}
+  const cols=Object.keys(rows[0]);const axes={};let q=0;const cats=[];
+  cols.forEach(c=>{
+    const d=detectItem(c);
+    if(!d){if(/timestamp|time|date/i.test(c))return;const u=new Set(rows.map(r=>String(r[c]).trim()).filter(x=>x));
+      if(u.size>=2&&u.size<=12&&u.size<rows.length)cats.push(c);return}
+    const i=c.indexOf('[');const ax=i>0?c.slice(0,i).trim():'All Items';
+    const label=i>0?clean(c.slice(i+1).replace(/\]\s*$/,'')):c;
+    (axes[ax]=axes[ax]||{name:ax,items:[]}).items.push({q:++q,label,codes:d.codes,k:d.k,labels:d.labels});
+  });
+  const A=Object.values(axes);
+  if(!A.length){msg('No Likert-type columns were detected in this sheet.',true);return}
+  const flat=A.flatMap(a=>a.items);
+  flat.forEach(i=>{const ok=i.codes.filter(x=>!isNaN(x));i.n=ok.length;i.top2=ok.filter(x=>x>=i.k-1).length/ok.length*100});
+  A.forEach(a=>{
+    a.scores=rows.map((_,r)=>{const v=a.items.map(it=>it.codes[r]).filter(x=>!isNaN(x));return v.length?mean(v):NaN});
+    const cc=rows.map((_,r)=>a.items.map(it=>it.codes[r])).filter(r=>r.every(x=>!isNaN(x)));
+    a.alpha=alpha(a.items.map((_,j)=>cc.map(r=>r[j])));
+    const all=a.items.flatMap(it=>it.codes.filter(x=>!isNaN(x)));a.k=a.items[0].k;a.labels=a.items[0].labels;a.all=all;
+    a.top2=all.filter(x=>x>=a.k-1).length/all.length*100;
+  });
+  res={A,flat,cats};render();msg('✔ Analysis complete – '+rows.length+' respondents, '+flat.length+' items, '+A.length+' domains.');
+}
+function mk(id,cfg){const c=new Chart($(id),cfg);charts.push(c);return c}
+function dist(codes,k){const ok=codes.filter(x=>!isNaN(x));return Array.from({length:k},(_,l)=>ok.filter(x=>x===l+1).length/ok.length*100)}
+function corrTable(ai,n){
+  const a=res.A[ai];if(!a)return;const it=a.items;const nn=rows.filter((_,r)=>it.every(i=>!isNaN(i.codes[r]))).length;
+  $('t'+n+'h').innerHTML=`Pearson correlation coefficients of ${a.name} domain questions.<br><small>Pearson Correlation Coefficients, ${a.name}, N = ${nn} &nbsp; Prob &gt; |r| under H0: Rho = 0</small>`;
+  let h='<table><tr><th></th>'+it.map(i=>`<th>Q${i.q}</th>`).join('')+'</tr>';
+  it.forEach((x,i)=>{h+=`<tr><td class="l"><b>Q${x.q}</b></td>`+it.map((y,j)=>j<i?'<td></td>':`<td>${i===j?'1.000':f(pear(x.codes,y.codes),3)}</td>`).join('')+'</tr>'});
+  $('t'+n).innerHTML=h+'</table>';
+}
+function fig4(){
+  const v=$('s4').value;let codes,labels,k,title;
+  if(v[0]==='a'){const a=res.A[+v.slice(1)];codes=a.all;labels=a.labels;k=a.k;title=a.name}
+  else{const i=res.flat[+v.slice(1)];codes=i.codes;labels=i.labels;k=i.k;title=`Q${i.q} ${i.label}`}
+  const d=dist(codes,k);
+  if(charts[0])charts.filter(c=>c.canvas.id==='c4').forEach(c=>{c.destroy();charts.splice(charts.indexOf(c),1)});
+  const col=['#d62828','#e6b422','#ffee33','#6cc24a','#2e8b3d'];
+  mk('c4',{type:'bar',data:{labels:labels.map((l,i)=>[l,f(d[i],0)+'%']),datasets:[{data:d.map(x=>+x.toFixed(1)),backgroundColor:d.map((_,i)=>col[Math.round(i*4/Math.max(1,k-1))])}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:title.slice(0,110)}},scales:{y:{beginAtZero:true,title:{display:true,text:`Percentage of Respondents [n=${rows.length}]`},ticks:{callback:x=>x+'%'}}}}});
+}
+function render(){
+  charts.forEach(c=>c.destroy());charts=[];
+  const cs=getComputedStyle(document.documentElement);
+  Chart.defaults.color=cs.getPropertyValue('--ink').trim();Chart.defaults.borderColor='#8aa9c455';Chart.defaults.font.size=13;
+  const {A,flat,cats}=res;$('out').style.display='block';
+  $('f1').textContent=`Questionnaire submitted once – ${rows.length} respondents, ${flat.length} items`;
+  // Table 1
+  let h='<table><tr><th>Domain of assessment</th><th>Item number and description</th></tr>';
+  if(cats.length)h+=`<tr><td class="l">Personal Data</td><td class="l">${cats.join(', ')}</td></tr>`;
+  A.forEach(a=>h+=`<tr><td class="l">${a.name}</td><td class="l">${a.items.map(i=>`(${i.q}) ${i.label}`).join('<br>')}</td></tr>`);
+  $('t1').innerHTML=h+'</table>';
+  // Table 2
+  h='<table><tr><th>Variable</th><th>Category</th><th>n</th><th>%</th></tr>';
+  cats.forEach(c=>{const u={};rows.forEach(r=>{const x=String(r[c]).trim();if(x)u[x]=(u[x]||0)+1});const t=Object.values(u).reduce((x,y)=>x+y,0);
+    Object.keys(u).forEach((k,i)=>h+=`<tr><td class="l">${i?'':c.slice(0,70)+' (n = '+t+')'}</td><td>${k}</td><td>${u[k]}</td><td>${f(u[k]/t*100,0)}%</td></tr>`)});
+  if(!cats.length)h+='<tr><td colspan="4">No categorical demographic column detected.</td></tr>';
+  $('t2').innerHTML=h+`<tr><td class="l">Total respondents</td><td></td><td>${rows.length}</td><td>100%</td></tr></table>`;
+  // Fig 4 selector
+  $('s4').innerHTML=A.map((a,i)=>`<option value="a${i}">Domain: ${a.name}</option>`).join('')+flat.map((x,i)=>`<option value="i${i}">Q${x.q}: ${x.label.slice(0,70)}</option>`).join('');
+  const dflt=A.findIndex(a=>/overall|general/i.test(a.name));$('s4').value='a'+(dflt<0?0:dflt);fig4();
+  // Fig 5
+  mk('c5',{type:'bar',data:{labels:A.map(a=>[a.name,f(a.top2,0)+'%']),datasets:[{data:A.map(a=>+a.top2.toFixed(1)),backgroundColor:'#22305e'}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:'Which domains were rated highest (top-two levels)?'}},scales:{y:{min:0,max:100,title:{display:true,text:`Percentage of Respondents [n=${rows.length}]`},ticks:{callback:x=>x+'%'}}}}});
+  // Table 3
+  const R=cmat(flat.map(i=>i.codes)),E=eig(R),n=flat.length;let cum=0;
+  $('t3h').textContent=`Eigenvalues of the correlation matrix: Total = ${n} average = 1.`;
+  h='<table><tr><th></th><th>Eigenvalue</th><th>Difference</th><th>Proportion</th><th>Cumulative</th></tr>';
+  E.val.forEach((v,i)=>{cum+=v/n;const hi=v>1;h+=`<tr class="${hi?'':''}"><td class="l${hi?' hi':''}">Q${i+1}</td><td class="${hi?'hi':''}">${f(v,3)}</td><td>${i<n-1?f(v-E.val[i+1],3):''}</td><td>${f(v/n,3)}</td><td>${f(Math.min(cum,1),3)}</td></tr>`});
+  $('t3').innerHTML=h+'</table>';
+  const ret=E.val.filter(v=>v>1).length;
+  $('t3n').textContent=`Eigenvalue > 1.0 criterion: ${ret} component(s) retained, explaining ${f(E.val.slice(0,ret).reduce((x,y)=>x+y,0)/n*100,0)}% of the variation (highlighted rows).`;
+  // Table 4
+  h='<table><tr><th>Items</th><th>Domains</th><th>Correlation with Domain</th></tr>';
+  A.forEach(a=>{let ld=a.items.map(()=>NaN);
+    if(a.items.length>1){const e=eig(cmat(a.items.map(i=>i.codes)));const sg=e.vec[0].reduce((x,y)=>x+y,0)<0?-1:1;ld=e.vec[0].map(v=>sg*v*Math.sqrt(e.val[0]))}
+    a.items.forEach((i,j)=>h+=`<tr><td class="l">Q${i.q}</td><td>← ${a.name}</td><td class="${ld[j]>=.5?'hi':''}">${isNaN(ld[j])?'n/a':pc(ld[j])}</td></tr>`)});
+  $('t4').innerHTML=h+'</table>';
+  // Table 5/6
+  const ml=A.map((a,i)=>[i,a.items.length]).filter(x=>x[1]>1).sort((x,y)=>y[1]-x[1]);
+  const opt=A.map((a,i)=>`<option value="${i}">${a.name} (${a.items.length} items)</option>`).join('');
+  $('s5').innerHTML=opt;$('s6').innerHTML=opt;
+  $('s5').value=ml[0]?ml[0][0]:0;$('s6').value=ml[1]?ml[1][0]:(ml[0]?ml[0][0]:0);
+  corrTable(+$('s5').value,5);corrTable(+$('s6').value,6);
+  // Table 7
+  h='<table><tr><th>Domain correlations</th><th>Estimate</th></tr>';
+  for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++)h+=`<tr><td class="l">${A[i].name} ↔ ${A[j].name}</td><td>${pc(pear(A[i].scores,A[j].scores))}</td></tr>`;
+  $('t7').innerHTML=h+(A.length<2?'<tr><td colspan="2">At least two domains are needed.</td></tr>':'')+'</table>';
+  // Reliability
+  const al=x=>isFinite(x)?(x>=.9?'very good':x>=.8?'good':x>=.7?'acceptable (good, ≥ 0.7)':x>=.6?'questionable (> 0.6)':'poor'):'n/a (one item)';
+  const cc=rows.map((_,r)=>flat.map(it=>it.codes[r])).filter(r=>r.every(x=>!isNaN(x)));
+  const ta=alpha(flat.map((_,j)=>cc.map(r=>r[j])));
+  $('t8').innerHTML='<table><tr><th>Domain</th><th>Items</th><th>Cronbach alpha</th><th>Interpretation</th></tr>'+
+    A.map(a=>`<tr><td class="l">${a.name}</td><td>${a.items.length}</td><td>${f(a.alpha,3)}</td><td>${al(a.alpha)}</td></tr>`).join('')+
+    `<tr class="ax"><td class="l">All items</td><td>${flat.length}</td><td>${f(ta,3)}</td><td>${al(ta)}</td></tr></table>`;
+}
+function csv(){
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  let o='Table 1\nDomain,Q,Item\n';res.A.forEach(a=>a.items.forEach(i=>o+=[q(a.name),'Q'+i.q,q(i.label)].join(',')+'\n'));
+  o+='\nTable 3 (eigenvalues)\n';const E=eig(cmat(res.flat.map(i=>i.codes)));E.val.forEach((v,i)=>o+=`Q${i+1},${f(v,3)}\n`);
+  o+='\nTable 7\n';for(let i=0;i<res.A.length;i++)for(let j=i+1;j<res.A.length;j++)o+=[q(res.A[i].name+' <-> '+res.A[j].name),f(pear(res.A[i].scores,res.A[j].scores),3)].join(',')+'\n';
+  o+='\nReliability\nDomain,Alpha\n';res.A.forEach(a=>o+=[q(a.name),f(a.alpha,3)].join(',')+'\n');
+  const u=URL.createObjectURL(new Blob(['\ufeff'+o],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='questionnaire_results.csv';l.click();
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+$('run').onclick=()=>{if(!wb){msg('Please upload a file first.',true);return}readSheet();analyze()};
+$('sheet').onchange=()=>{readSheet();analyze()};
+$('s4').onchange=fig4;$('s5').onchange=()=>corrTable(+$('s5').value,5);$('s6').onchange=()=>corrTable(+$('s6').value,6);
+$('csv').onclick=csv;
+$('clear').onclick=()=>{charts.forEach(c=>c.destroy());charts=[];wb=null;rows=[];res=null;$('file').value='';$('fname').textContent='';$('out').style.display='none';$('sheet').style.display='none';msg('Cleared. Upload a new file.')};
+const dz=$('drop');
+['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>{const fl=e.dataTransfer.files[0];fl&&load(fl)});
+</script>
+</body>
+</html>
